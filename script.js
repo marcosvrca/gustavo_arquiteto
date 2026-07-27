@@ -80,3 +80,84 @@ if (revealEls.length && "IntersectionObserver" in window) {
 } else {
   revealEls.forEach((el) => el.classList.add("is-visible"));
 }
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImage = document.getElementById("lightbox-image");
+const lightboxCaption = document.getElementById("lightbox-caption");
+const lightboxClose = document.getElementById("lightbox-close");
+const lightboxPrev = document.getElementById("lightbox-prev");
+const lightboxNext = document.getElementById("lightbox-next");
+const lightboxTiles = Array.from(document.querySelectorAll("#projetos [data-lightbox-src]"));
+let lightboxIndex = 0;
+
+function getLightboxItems() {
+  return lightboxTiles.map((tile) => ({
+    src: tile.getAttribute("data-lightbox-src"),
+    alt: tile.getAttribute("data-lightbox-alt") || "",
+  }));
+}
+
+function showLightboxImage(index) {
+  const items = getLightboxItems();
+  if (!items.length || !lightboxImage) return;
+  lightboxIndex = (index + items.length) % items.length;
+  const item = items[lightboxIndex];
+  lightboxImage.src = item.src;
+  lightboxImage.alt = item.alt;
+  if (lightboxCaption) lightboxCaption.textContent = item.alt;
+}
+
+function openLightbox(index) {
+  if (!lightbox) return;
+  showLightboxImage(index);
+  lightbox.hidden = false;
+  lightbox.setAttribute("aria-hidden", "false");
+  document.body.classList.add("lightbox-open");
+  requestAnimationFrame(() => lightbox.classList.add("is-open"));
+  if (lightboxClose) lightboxClose.focus();
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeLightbox() {
+  if (!lightbox || lightbox.hidden) return;
+  lightbox.classList.remove("is-open");
+  document.body.classList.remove("lightbox-open");
+  lightbox.setAttribute("aria-hidden", "true");
+  window.setTimeout(() => {
+    if (!lightbox.classList.contains("is-open")) {
+      lightbox.hidden = true;
+      if (lightboxImage) lightboxImage.removeAttribute("src");
+    }
+  }, 280);
+}
+
+lightboxTiles.forEach((tile, index) => {
+  tile.addEventListener("click", () => openLightbox(index));
+});
+
+if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+if (lightboxPrev) {
+  lightboxPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showLightboxImage(lightboxIndex - 1);
+  });
+}
+if (lightboxNext) {
+  lightboxNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showLightboxImage(lightboxIndex + 1);
+  });
+}
+
+if (lightbox) {
+  lightbox.addEventListener("click", (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (!lightbox || lightbox.hidden) return;
+  if (e.key === "Escape") closeLightbox();
+  if (e.key === "ArrowLeft") showLightboxImage(lightboxIndex - 1);
+  if (e.key === "ArrowRight") showLightboxImage(lightboxIndex + 1);
+});
